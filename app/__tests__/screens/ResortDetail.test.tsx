@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react-native';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react-native';
 
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
@@ -23,6 +23,8 @@ jest.mock('expo-video', () => ({
   useVideoPlayer: jest.fn(() => ({ play: jest.fn(), addListener: jest.fn(() => ({ remove: jest.fn() })) })),
 }));
 jest.mock('../../lib/openExternalLink', () => ({ openExternalLink: jest.fn() }));
+jest.mock('../../lib/tipJar', () => require('../../__mocks__/tipJarMock').factory());
+const tipJarMock = require('../../__mocks__/tipJarMock');
 jest.mock('../../components/WebcamViewer', () => ({
   WebcamViewer: ({ webcams }: any) => {
     const { View, Text } = require('react-native');
@@ -74,11 +76,21 @@ describe('ResortDetail screen — loaded', () => {
     expect(screen.getByTestId('snow-stats')).toBeTruthy();
   });
 
-  it('shows a "feature wanted" note for crowd levels instead of fake data', () => {
-    const { openExternalLink } = require('../../lib/openExternalLink');
+  it('shows a "feature wanted" note for crowd levels instead of fake data, with in-app tips', async () => {
+    tipJarMock.reset();
     render(<ResortDetail />);
     expect(screen.getByTestId('crowds-wanted')).toBeTruthy();
     expect(screen.getByText('Crowd levels are a feature we want')).toBeTruthy();
+    fireEvent.press(await screen.findByLabelText('Leave a $9.99 tip'));
+    await waitFor(() => expect(tipJarMock.state.sendTip).toHaveBeenCalledWith('tip_large'));
+    expect(screen.queryByText('Help us add it')).toBeNull();
+  });
+
+  it('keeps the "Help us add it" donation link on the website', () => {
+    tipJarMock.reset();
+    tipJarMock.state.native = false;
+    const { openExternalLink } = require('../../lib/openExternalLink');
+    render(<ResortDetail />);
     fireEvent.press(screen.getByText('Help us add it'));
     expect(openExternalLink).toHaveBeenCalledWith('https://buymeacoffee.com/slopeinsights');
   });

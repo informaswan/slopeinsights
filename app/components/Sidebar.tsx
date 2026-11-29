@@ -9,6 +9,8 @@ import { useFavorites } from '../contexts/FavoritesContext';
 import { DONATION_URL, VENMO_URL } from '../constants/links';
 import { FontSize, Radius, Spacing } from '../constants/theme';
 import { SearchIcon } from './icons';
+import { TipButtons } from './TipButtons';
+import { useTipJar } from '../hooks/useTipJar';
 import { touchPad, touchText } from '../constants/touch';
 
 interface Props {
@@ -26,6 +28,7 @@ export function Sidebar({ onNavigate }: Props) {
   const [resorts, setResorts] = useState<ResortSummary[]>([]);
   const [query, setQuery] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
+  const tipJar = useTipJar();
 
   useEffect(() => {
     api.getResorts().then(setResorts).catch(() => {});
@@ -115,24 +118,37 @@ export function Sidebar({ onNavigate }: Props) {
 
       <View style={styles.spacer} />
 
-      <View style={[styles.support, { borderTopColor: colors.sidebarBorder }]}>
-        <Text style={[styles.supportTitle, { color: colors.sidebarText }]}>Free to use</Text>
-        <Text style={[styles.supportBody, { color: colors.sidebarMuted }]}>
-          Help us add more mountains and features.
-        </Text>
-        <Pressable
-          style={[styles.buttonPrimary, { backgroundColor: colors.sidebarText }]}
-          onPress={() => openExternalLink(DONATION_URL)}
-        >
-          <Text style={[styles.buttonPrimaryText, { color: colors.sidebar }]}>Buy us a coffee</Text>
-        </Pressable>
-        <Pressable
-          style={[styles.buttonOutline, { borderColor: colors.sidebarMuted }]}
-          onPress={() => openExternalLink(VENMO_URL)}
-        >
-          <Text style={[styles.buttonOutlineText, { color: colors.sidebarText }]}>Tip on Venmo</Text>
-        </Pressable>
-      </View>
+      {(!tipJar.native || tipJar.tips.length > 0) && (
+        <View style={[styles.support, { borderTopColor: colors.sidebarBorder }]}>
+          <Text style={[styles.supportTitle, { color: colors.sidebarText }]}>Free to use</Text>
+          <Text style={[styles.supportBody, { color: colors.sidebarMuted }]}>
+            Help us add more mountains and features.
+          </Text>
+          {tipJar.native ? (
+            <TipButtons
+              tipJar={tipJar}
+              textColor={colors.sidebarText}
+              borderColor={colors.sidebarMuted}
+              mutedColor={colors.sidebarMuted}
+            />
+          ) : (
+            <>
+              <Pressable
+                style={[styles.buttonPrimary, { backgroundColor: colors.sidebarText }]}
+                onPress={() => openExternalLink(DONATION_URL)}
+              >
+                <Text style={[styles.buttonPrimaryText, { color: colors.sidebar }]}>Buy us a coffee</Text>
+              </Pressable>
+              <Pressable
+                style={[styles.buttonOutline, { borderColor: colors.sidebarMuted }]}
+                onPress={() => openExternalLink(VENMO_URL)}
+              >
+                <Text style={[styles.buttonOutlineText, { color: colors.sidebarText }]}>Tip on Venmo</Text>
+              </Pressable>
+            </>
+          )}
+        </View>
+      )}
 
       <View style={[styles.footer, { borderTopColor: colors.sidebarBorder }]}>
         <View style={styles.row}>

@@ -1,7 +1,10 @@
 import React from 'react';
-import { render, fireEvent } from '@testing-library/react-native';
+import { render, fireEvent, waitFor } from '@testing-library/react-native';
 
 jest.mock('../../lib/openExternalLink', () => ({ openExternalLink: jest.fn() }));
+jest.mock('../../lib/tipJar', () => require('../../__mocks__/tipJarMock').factory());
+const tipJarMock = require('../../__mocks__/tipJarMock');
+beforeEach(() => tipJarMock.reset());
 jest.mock('../../contexts/ThemeContext', () => {
   const { LightColors } = require('../../constants/theme');
   return {
@@ -27,16 +30,26 @@ describe('About screen', () => {
     expect(queryByText(/lift/i)).toBeNull();
   });
 
-  it('opens the donation link when "buy us a coffee" is pressed', () => {
+  it('offers in-app tips in the app instead of external payment links', async () => {
+    const { findByLabelText, queryByText } = renderAbout();
+    fireEvent.press(await findByLabelText('Leave a $1.99 tip'));
+    await waitFor(() => expect(tipJarMock.state.sendTip).toHaveBeenCalledWith('tip_small'));
+    expect(queryByText(/buy us a coffee/)).toBeNull();
+    expect(queryByText(/Venmo/)).toBeNull();
+  });
+
+  it('does not mention tips in the app when the store has none', async () => {
+    tipJarMock.state.tips = [];
+    const { queryByText } = renderAbout();
+    await waitFor(() => expect(queryByText(/leave a tip/)).toBeNull());
+  });
+
+  it('keeps the donation links on the website', () => {
+    tipJarMock.state.native = false;
     const { openExternalLink } = require('../../lib/openExternalLink');
     const { getByText } = renderAbout();
     fireEvent.press(getByText(/buy us a coffee/));
     expect(openExternalLink).toHaveBeenCalledWith('https://buymeacoffee.com/slopeinsights');
-  });
-
-  it('opens the Venmo link when "send a tip on Venmo" is pressed', () => {
-    const { openExternalLink } = require('../../lib/openExternalLink');
-    const { getByText } = renderAbout();
     fireEvent.press(getByText(/send a tip on Venmo/));
     expect(openExternalLink).toHaveBeenCalledWith('https://venmo.com/u/Michael-Swanson-61');
   });

@@ -9,6 +9,8 @@ jest.mock('expo-router', () => ({
   usePathname: () => mockPathname,
 }));
 jest.mock('../../lib/openExternalLink', () => ({ openExternalLink: jest.fn() }));
+jest.mock('../../lib/tipJar', () => require('../../__mocks__/tipJarMock').factory());
+const tipJarMock = require('../../__mocks__/tipJarMock');
 const mockToggleTheme = jest.fn();
 jest.mock('../../contexts/ThemeContext', () => {
   const { LightColors } = require('../../constants/theme');
@@ -35,6 +37,7 @@ beforeEach(() => {
   mockToggleTheme.mockClear();
   mockFavoriteIds = [];
   mockPathname = '/';
+  tipJarMock.reset();
 });
 
 describe('Sidebar', () => {
@@ -45,8 +48,6 @@ describe('Sidebar', () => {
     expect(getByText('My mountains')).toBeTruthy();
     expect(getByText('Road cameras')).toBeTruthy();
     expect(getByText('Feedback')).toBeTruthy();
-    expect(getByText('Buy us a coffee')).toBeTruthy();
-    expect(getByText('Tip on Venmo')).toBeTruthy();
     expect(getByLabelText('Dark mode')).toBeTruthy();
     expect(getByText('About')).toBeTruthy();
   });
@@ -96,7 +97,28 @@ describe('Sidebar', () => {
     await waitFor(() => expect(queryByText('Mammoth Mountain')).toBeNull());
   });
 
-  it('opens the donation links', () => {
+  it('offers in-app tips in the app, with no external payment links', async () => {
+    const { findByLabelText, queryByText } = render(<Sidebar />);
+    expect(await findByLabelText('Leave a $4.99 tip')).toBeTruthy();
+    expect(queryByText('Buy us a coffee')).toBeNull();
+    expect(queryByText('Tip on Venmo')).toBeNull();
+  });
+
+  it('sends the tip through the store when an amount is pressed, then says thanks', async () => {
+    const { findByLabelText, findByText } = render(<Sidebar />);
+    fireEvent.press(await findByLabelText('Leave a $4.99 tip'));
+    await findByText('Thank you, that really helps!');
+    expect(tipJarMock.state.sendTip).toHaveBeenCalledWith('tip_medium');
+  });
+
+  it('hides the support box in the app when the store has no tip products', async () => {
+    tipJarMock.state.tips = [];
+    const { queryByText } = render(<Sidebar />);
+    await waitFor(() => expect(queryByText('Free to use')).toBeNull());
+  });
+
+  it('keeps the donation links on the website', () => {
+    tipJarMock.state.native = false;
     const { openExternalLink } = require('../../lib/openExternalLink');
     const { getByText } = render(<Sidebar />);
     fireEvent.press(getByText('Buy us a coffee'));

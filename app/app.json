@@ -33,7 +33,17 @@
           "userInterfaceStyle": "light"
         }
       ],
-      "expo-web-browser"
+      "expo-web-browser",
+      "expo-iap",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true
+          }
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
