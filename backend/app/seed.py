@@ -109,6 +109,14 @@ RESORTS: list[dict] = [
         "liftie_id": "hyland-hills", "onthesnow_slug": "minnesota/hyland-ski-snowboard-area",
     },
     {
+        "id": "trollhaugen", "name": "Trollhaugen", "pass_type": "independent",
+        "region": "Midwest", "state": "WI", "country": "US",
+        "latitude": 45.3496, "longitude": -92.6202,
+        "summit_elevation_ft": 1200, "vertical_drop_ft": 260,
+        "website": "https://trollhaugen.com", "timezone": "America/Chicago",
+        "liftie_id": "trollhaugen", "onthesnow_slug": "wisconsin/trollhaugen",
+    },
+    {
         "id": "mount-snow", "name": "Mount Snow", "pass_type": "epic",
         "region": "Northeast", "state": "VT", "country": "US",
         "latitude": 42.9595, "longitude": -72.9223,

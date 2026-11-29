@@ -8,14 +8,14 @@ from app.models.webcam import Webcam
 def test_seed_resort_count(db):
     seed_resorts(db)
     count = db.query(Resort).count()
-    assert count == 52
+    assert count == 53
 
 
 def test_seed_idempotent(db):
     seed_resorts(db)
     seed_resorts(db)  # second call should not duplicate
     count = db.query(Resort).count()
-    assert count == 52
+    assert count == 53
 
 
 def test_seed_epic_count(db):
@@ -33,7 +33,7 @@ def test_seed_ikon_count(db):
 def test_seed_independent_count(db):
     seed_resorts(db)
     ids = {r.id for r in db.query(Resort).filter_by(pass_type="independent").all()}
-    assert ids == {"mt-hood-meadows", "timberline-lodge", "monarch", "buck-hill", "hyland-hills"}
+    assert ids == {"mt-hood-meadows", "timberline-lodge", "monarch", "buck-hill", "hyland-hills", "trollhaugen"}
 
 
 def test_whistler_present(db):
@@ -106,10 +106,10 @@ def test_seed_webcams_does_not_duplicate_on_reseed(db):
 
 
 def test_only_resorts_without_an_opensnow_feed_have_no_cameras():
-    # Loon, Wilmot, Blue Mountain, Buck Hill and Hyland Hills have no cameras of their own on OpenSnow.
+    # Loon, Wilmot, Blue Mountain, Buck Hill, Hyland Hills and Trollhaugen have no cameras of their own on OpenSnow.
     from app.seed import RESORTS, WEBCAMS
     with_cams = {w["resort_id"] for w in WEBCAMS}
-    assert {r["id"] for r in RESORTS} - with_cams == {"loon-mountain", "wilmot-mountain", "blue-mountain", "buck-hill", "hyland-hills"}
+    assert {r["id"] for r in RESORTS} - with_cams == {"loon-mountain", "wilmot-mountain", "blue-mountain", "buck-hill", "hyland-hills", "trollhaugen"}
 
 
 def test_minnesota_additions_are_complete(db):
@@ -118,6 +118,13 @@ def test_minnesota_additions_are_complete(db):
         r = db.query(Resort).filter_by(id=rid).first()
         assert r.state == "MN" and r.timezone == "America/Chicago"
         assert r.summit_elevation_ft and r.vertical_drop_ft and r.onthesnow_slug
+
+
+def test_trollhaugen_is_complete(db):
+    seed_resorts(db)
+    r = db.query(Resort).filter_by(id="trollhaugen").first()
+    assert r.state == "WI" and r.timezone == "America/Chicago"
+    assert r.summit_elevation_ft and r.vertical_drop_ft and r.onthesnow_slug
 
 
 def test_seed_webcams_removes_retired_cams(db):
