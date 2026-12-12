@@ -61,12 +61,14 @@ export function MountainsScreen({ scope }: Props) {
   const favoriteSet = useMemo(() => new Set(favoriteIds), [favoriteIds]);
   const inScope = (id: string) => scope === 'all' || favoriteSet.has(id);
 
-  // In My mountains, "best" is the best of the saved ones, even if it isn't best site-wide.
+  // "Best" respects the pass and region filters. In My mountains it is the best of the saved ones; with a
+  // region filter on All mountains it is the best within those regions (the server list is site-wide).
   const bestShown = useMemo(() => {
-    const passOk = (r: { pass_type: string }) => passFilter === 'all' || r.pass_type === passFilter;
-    if (scope === 'mine') return topByConditions(resorts.filter((r) => favoriteSet.has(r.id) && passOk(r)), 3);
-    return best.filter(passOk);
-  }, [best, resorts, scope, favoriteSet, passFilter]);
+    const regionsOn = filterState.selectedRegions.size > 0;
+    if (scope === 'all' && !regionsOn) return best.filter((r) => passFilter === 'all' || r.pass_type === passFilter);
+    const pool = applyFilters(resorts.filter((r) => scope === 'all' || favoriteSet.has(r.id)), passFilter, filterState.selectedRegions);
+    return topByConditions(pool, 3);
+  }, [best, resorts, scope, favoriteSet, passFilter, filterState.selectedRegions]);
 
   const displayed = useMemo(() => {
     const scoped = resorts.filter((r) => inScope(r.id));
